@@ -114,7 +114,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 // DATA FAKULTAS & PRODI (UNTUK DROPDOWN)
 // ======================================================
 $faculties = [
-    "Fakultas Teknik" => ["Teknik Informatika", "Teknik Elektro", "Teknik Sipil", "Teknik Mesin"],
+    "Fakultas Teknik" => ["Arsitektur","Teknologi Informasi", "Teknik Elektro", "Teknik Sipil", "Teknik Mesin","Teknik Lingkungan","Teknik Industri"],
     "Fakultas Ekonomi dan Bisnis" => ["Manajemen", "Akuntansi", "Ekonomi Pembangunan"],
     "Fakultas Kedokteran" => ["Pendidikan Dokter", "Ilmu Keperawatan", "Kesehatan Masyarakat"],
     "Fakultas Hukum" => ["Ilmu Hukum"],

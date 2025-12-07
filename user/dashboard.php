@@ -12,6 +12,16 @@ include "../config/db_connection.php";
 $user_id = $_SESSION['user_id'];
 $username = $_SESSION['username'];
 
+// Update expired events untuk user ini
+$updateExpiredSql = "UPDATE events 
+                     SET expired = 1 
+                     WHERE user_id = ? 
+                     AND expired = 0 
+                     AND CONCAT(date, ' ', time, ':00') < NOW()";
+$stmtUpdate = $conn->prepare($updateExpiredSql);
+$stmtUpdate->bind_param("i", $user_id);
+$stmtUpdate->execute();
+
 // ======================================================
 // AMBIL STATISTIK EVENT USER
 // ======================================================
@@ -72,7 +82,7 @@ $myEvents = $stmtMyEvents->get_result();
 $sqlUpcoming = "SELECT * FROM events 
                 WHERE status = 'approved' 
                 AND expired = 0 
-                AND date >= CURDATE()
+                AND CONCAT(date, ' ', time, ':00') > NOW()
                 ORDER BY date ASC 
                 LIMIT 6";
 $resultUpcoming = $conn->query($sqlUpcoming);
@@ -88,6 +98,122 @@ $resultUpcoming = $conn->query($sqlUpcoming);
     <title>Dashboard User - Udayana Event</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+
+        
+        /* Style khusus untuk event expired */
+        .event-card.expired {
+            opacity: 0.7;
+            position: relative;
+            border: 2px solid #f59e0b;
+            background: linear-gradient(to bottom, #fff 0%, #fef3c7 100%);
+        }
+
+        .event-card.expired::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(245, 158, 11, 0.05) 10px,
+                rgba(245, 158, 11, 0.05) 20px
+            );
+            pointer-events: none;
+            border-radius: 10px;
+        }
+
+        .event-card.expired .event-title {
+            color: #92400e;
+        }
+
+        .event-card.expired .event-image {
+            filter: grayscale(50%);
+        }
+
+        .expired-overlay {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .expired-banner {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border-left: 4px solid #f59e0b;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideInLeft 0.5s ease;
+        }
+
+        .expired-banner i {
+            font-size: 1.5rem;
+            color: #d97706;
+        }
+
+        .expired-banner .banner-content {
+            flex: 1;
+        }
+
+        .expired-banner .banner-title {
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 0.25rem;
+        }
+
+        .expired-banner .banner-text {
+            font-size: 0.9rem;
+            color: #b45309;
+            margin: 0;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Status badge untuk expired */
+        .status-expired {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+            border: 1px solid #fbbf24;
+        }
+    </style>
 </head>
 
 <body>
@@ -197,37 +323,63 @@ $resultUpcoming = $conn->query($sqlUpcoming);
                     <?php 
                         $image = !empty($event['image']) ? "../uploads/" . $event['image'] : "../assets/default-event.jpg";
                         
+                        // Cek apakah event expired
+                        $is_expired = ($event['expired'] == 1);
+                        
                         // Status badge
                         $statusClass = '';
                         $statusIcon = '';
                         $statusText = '';
                         
-                        switch($event['status']) {
-                            case 'pending':
-                                $statusClass = 'status-pending';
-                                $statusIcon = 'fa-clock';
-                                $statusText = 'Menunggu';
-                                break;
-                            case 'approved':
-                                $statusClass = 'status-approved';
-                                $statusIcon = 'fa-check-circle';
-                                $statusText = 'Disetujui';
-                                break;
-                            case 'rejected':
-                                $statusClass = 'status-rejected';
-                                $statusIcon = 'fa-times-circle';
-                                $statusText = 'Ditolak';
-                                break;
+                        if ($is_expired) {
+                            $statusClass = 'status-expired';
+                            $statusIcon = 'fa-clock';
+                            $statusText = 'Expired';
+                        } else {
+                            switch($event['status']) {
+                                case 'pending':
+                                    $statusClass = 'status-pending';
+                                    $statusIcon = 'fa-clock';
+                                    $statusText = 'Menunggu';
+                                    break;
+                                case 'approved':
+                                    $statusClass = 'status-approved';
+                                    $statusIcon = 'fa-check-circle';
+                                    $statusText = 'Disetujui';
+                                    break;
+                                case 'rejected':
+                                    $statusClass = 'status-rejected';
+                                    $statusIcon = 'fa-times-circle';
+                                    $statusText = 'Ditolak';
+                                    break;
+                            }
                         }
                     ?>
 
-                    <div class="event-card">
+                    <div class="event-card <?= $is_expired ? 'expired' : '' ?>">
+                        <?php if ($is_expired): ?>
+                        <div class="expired-overlay">
+                            <i class="fas fa-history"></i>
+                            <span>EVENT EXPIRED</span>
+                        </div>
+                        <?php endif; ?>
+                        
                         <div class="event-image">
                             <img src="<?= $image ?>" alt="<?= htmlspecialchars($event['title']) ?>">
                         </div>
 
                         <div class="event-info">
                             <h3 class="event-title"><?= htmlspecialchars($event['title']) ?></h3>
+
+                            <?php if ($is_expired): ?>
+                            <div class="expired-banner">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <div class="banner-content">
+                                    <div class="banner-title">Event Sudah Berakhir</div>
+                                    <p class="banner-text">Event ini telah melewati tanggal dan waktunya</p>
+                                </div>
+                            </div>
+                            <?php endif; ?>
 
                             <div class="event-meta">
                                 <p><i class="fas fa-calendar"></i> <?= date("d M Y", strtotime($event['date'])) ?></p>

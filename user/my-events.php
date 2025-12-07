@@ -12,6 +12,16 @@ include "../config/db_connection.php";
 $user_id = $_SESSION['user_id'];
 $username = $_SESSION['username'];
 
+// Update expired events untuk user ini
+$updateExpiredSql = "UPDATE events 
+                     SET expired = 1 
+                     WHERE user_id = ? 
+                     AND expired = 0 
+                     AND CONCAT(date, ' ', time, ':00') < NOW()";
+$stmtUpdate = $conn->prepare($updateExpiredSql);
+$stmtUpdate->bind_param("i", $user_id);
+$stmtUpdate->execute();
+
 // ======================================================
 // FILTER BERDASARKAN STATUS (DEFAULT: ALL)
 // ======================================================
@@ -76,6 +86,66 @@ $count_rejected = $countResult['rejected'];
     <title>Event Saya - Udayana Event</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Style khusus untuk event expired */
+        .event-card.expired {
+            opacity: 0.7;
+            position: relative;
+            border: 2px solid #f59e0b;
+            background: linear-gradient(to bottom, #fff 0%, #fef3c7 100%);
+        }
+
+        .event-card.expired::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(245, 158, 11, 0.05) 10px,
+                rgba(245, 158, 11, 0.05) 20px
+            );
+            pointer-events: none;
+            border-radius: 10px;
+        }
+
+        .event-card.expired .event-title {
+            color: #92400e;
+        }
+
+        .event-card.expired .event-image {
+            filter: grayscale(50%);
+        }
+
+        .expired-overlay {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Status badge untuk expired */
+        .status-expired {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+            border: 1px solid #fbbf24;
+        }
+    </style>
 </head>
 
 <body>
@@ -163,46 +233,53 @@ $count_rejected = $countResult['rejected'];
                     <?php 
                         $image = !empty($event['image']) ? "../uploads/" . $event['image'] : "../assets/default-event.jpg";
                         
+                        // Cek apakah event expired
+                        $is_expired = ($event['expired'] == 1);
+                        
                         // Status badge
                         $statusClass = '';
                         $statusIcon = '';
                         $statusText = '';
                         
-                        switch($event['status']) {
-                            case 'pending':
-                                $statusClass = 'status-pending';
-                                $statusIcon = 'fa-clock';
-                                $statusText = 'Menunggu';
-                                break;
-                            case 'approved':
-                                $statusClass = 'status-approved';
-                                $statusIcon = 'fa-check-circle';
-                                $statusText = 'Disetujui';
-                                break;
-                            case 'rejected':
-                                $statusClass = 'status-rejected';
-                                $statusIcon = 'fa-times-circle';
-                                $statusText = 'Ditolak';
-                                break;
+                        if ($is_expired) {
+                            $statusClass = 'status-expired';
+                            $statusIcon = 'fa-history';
+                            $statusText = 'Expired';
+                        } else {
+                            switch($event['status']) {
+                                case 'pending':
+                                    $statusClass = 'status-pending';
+                                    $statusIcon = 'fa-clock';
+                                    $statusText = 'Menunggu';
+                                    break;
+                                case 'approved':
+                                    $statusClass = 'status-approved';
+                                    $statusIcon = 'fa-check-circle';
+                                    $statusText = 'Disetujui';
+                                    break;
+                                case 'rejected':
+                                    $statusClass = 'status-rejected';
+                                    $statusIcon = 'fa-times-circle';
+                                    $statusText = 'Ditolak';
+                                    break;
+                            }
                         }
-
-                        // Cek apakah event sudah expired
-                        $is_expired = ($event['expired'] == 1) ? true : false;
-                        $expired_class = $is_expired ? 'expired' : '';
                     ?>
 
-                    <div class="event-card <?= $expired_class ?>">
+                    <div class="event-card <?= $is_expired ? 'expired' : '' ?>">
+                        <?php if ($is_expired): ?>
+                        <div class="expired-overlay">
+                            <i class="fas fa-history"></i>
+                            <span>EXPIRED</span>
+                        </div>
+                        <?php endif; ?>
+                        
                         <div class="event-image">
                             <img src="<?= $image ?>" alt="<?= htmlspecialchars($event['title']) ?>">
                         </div>
 
                         <div class="event-info">
-                            <h3 class="event-title">
-                                <?= htmlspecialchars($event['title']) ?>
-                                <?php if ($is_expired): ?>
-                                <span class="expired-tag">Expired</span>
-                                <?php endif; ?>
-                            </h3>
+                            <h3 class="event-title"><?= htmlspecialchars($event['title']) ?></h3>
 
                             <div class="event-meta">
                                 <p><i class="fas fa-calendar"></i> <?= date("d M Y", strtotime($event['date'])) ?></p>
@@ -235,7 +312,7 @@ $count_rejected = $countResult['rejected'];
                                     <i class="fas fa-eye"></i> Detail
                                 </a>
 
-                                <?php if ($event['status'] === 'pending' || $event['status'] === 'rejected'): ?>
+                                <?php if (!$is_expired && ($event['status'] === 'pending' || $event['status'] === 'rejected')): ?>
                                 <a href="edit-event.php?id=<?= $event['id'] ?>" class="btn btn-outline"
                                     style="flex: 1;">
                                     <i class="fas fa-edit"></i> Edit
