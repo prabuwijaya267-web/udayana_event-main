@@ -32,6 +32,17 @@ function updateExpiredEvents($conn) {
 // Panggil fungsi setelah koneksi
 updateExpiredEvents($conn);
 
+// ================== GET HERO BACKGROUND ==================
+$heroBackgroundFile = 'bgunud.jpg';
+
+// Cek apakah file ada
+if (!empty($heroBackgroundFile) && file_exists("uploads/" . $heroBackgroundFile)) {
+    $heroBackgroundStyle = "background: url('uploads/" . $heroBackgroundFile . "') center/cover no-repeat;";
+} else {
+    // Jika file tidak ditemukan, gunakan gradient default
+    $heroBackgroundStyle = 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);';
+}
+
 // ================== FILTER SEARCH & CATEGORY ==================
 $search   = isset($_GET['search'])   ? trim($_GET['search'])   : '';
 $category = isset($_GET['category']) ? trim($_GET['category']) : '';
@@ -119,6 +130,303 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     
     <style>
+        /* Navbar Styles - Transparent by default */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: transparent;
+            transition: all 0.4s ease;
+            padding: 1.2rem 0;
+        }
+
+        .navbar.scrolled {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            padding: 1rem 0;
+        }
+
+        /* Nav links styling for transparent navbar */
+        .navbar .nav-menu a {
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .navbar.scrolled .nav-menu a {
+            text-shadow: none;
+        }
+
+        .navbar .nav-brand {
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            font-weight: 600;
+        }
+
+        .navbar.scrolled .nav-brand {
+            text-shadow: none;
+        }
+
+        /* User button styling */
+        .user-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            color: white;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .navbar.scrolled .user-btn {
+            background: rgba(255, 255, 255, 0.2);
+            text-shadow: none;
+        }
+
+        .user-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Login/Register buttons */
+        .btn-login, .btn-register {
+            text-shadow: none !important;
+        }
+
+        .navbar .btn-login {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .navbar.scrolled .btn-login {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .navbar .btn-register {
+            background: transparant;
+            color: #2563eb;
+        }
+
+        .navbar.scrolled .btn-register {
+            background: #4971c7ff;
+        }
+
+        /* Dropdown menu text color */
+        .dropdown-menu a {
+            color: #4b5563 !important;
+            text-shadow: none !important;
+        }
+
+        .dropdown-menu a:hover {
+            color: #2563eb !important;
+        }
+
+        /* Hero Section dengan Background Dynamic */
+        .hero {
+            position: relative;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0;
+        }
+
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        .hero .container {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+        }
+
+        .hero-content h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        .hero-content p {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            opacity: 0.95;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.8), 0 1px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Updated Event Card Styles - Kompak */
+        .event-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .event-card {
+            background: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .event-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .event-image {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            overflow: hidden;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .event-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .event-card:hover .event-image img {
+            transform: scale(1.02);
+        }
+
+        .event-category-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #ff6b35;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 25px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: capitalize;
+            box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+        }
+
+        .event-info {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            background: #ffffff;
+        }
+
+        .event-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0 0 12px 0;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: auto;
+        }
+
+        .event-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .event-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        .event-meta-icon {
+            width: 18px;
+            height: 18px;
+            color: #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .event-meta-text {
+            flex: 1;
+            font-weight: 400;
+            color: #6b7280;
+        }
+
+        .event-footer {
+            margin-top: auto;
+            padding-top: 12px;
+        }
+
+        .btn-detail {
+            width: 100%;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-detail:hover {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-detail i {
+            font-size: 1rem;
+        }
+
+        /* Events Section */
+        .events-section {
+            padding-top: 20px;
+            padding-bottom: 80px;
+            background: #ffffff;
+        }
+
+        /* Badge colors by category */
+        .badge-seminar { background: #3b82f6; }
+        .badge-workshop { background: #10b981; }
+        .badge-kompetisi { background: #ef4444; }
+        .badge-festival { background: #a855f7; }
+        .badge-olahraga { background: #f59e0b; }
+        .badge-seni { background: #ec4899; }
+
         /* Modal Styles */
         .event-modal {
             display: none;
@@ -314,6 +622,11 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
         }
 
         @media (max-width: 768px) {
+            .event-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
             .modal-content {
                 margin: 10px;
             }
@@ -328,6 +641,25 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
 
             .detail-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .event-image {
+                height: 220px;
+            }
+
+            .event-title {
+                font-size: 1rem;
+            }
+
+            .event-info {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 1200px) and (min-width: 769px) {
+            .event-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 25px;
             }
         }
     </style>
@@ -355,7 +687,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
 
                 <?php else: ?>
 
-                <!-- USER SUDAH LOGIN → TAMPILKAN USER MENU -->
+                <!-- USER SUDAH LOGIN -->
                 <div class="user-dropdown">
                     <button class="user-btn">
                         <i class="fas fa-user-circle"></i>
@@ -385,7 +717,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
     </nav>
 
     <!-- Hero Section -->
-    <section class="hero">
+    <section class="hero" style="<?php echo $heroBackgroundStyle; ?>">
         <div class="container">
             <div class="hero-content">
                 <h1>Jelajahi Event Kampus Terbaik</h1>
@@ -460,7 +792,8 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
 
     <!-- Events Grid -->
     <section class="events-section">
-        <div class="container event-grid">
+        <div class="container">
+            <div class="event-grid">
 
             <?php 
             if ($result->num_rows > 0):
@@ -468,29 +801,54 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
                     $image = !empty($row['image']) 
                         ? "uploads/" . $row['image'] 
                         : "assets/default-event.jpg";
+                    
+                    $badgeClass = 'badge-' . strtolower($row['category']);
             ?>
 
             <div class="event-card">
                 <div class="event-image">
                     <img src="<?= $image ?>" alt="<?= htmlspecialchars($row['title']) ?>">
+                    <span class="event-category-badge <?= $badgeClass ?>">
+                        <?= htmlspecialchars($row['category']) ?>
+                    </span>
                 </div>
 
                 <div class="event-info">
                     <h3 class="event-title"><?= htmlspecialchars($row['title']) ?></h3>
 
                     <div class="event-meta">
-                        <p><i class="fas fa-calendar"></i> <?= date("d M Y", strtotime($row['date'])) ?></p>
-                        <p><i class="fas fa-clock"></i> <?= htmlspecialchars($row['time']) ?></p>
-                        <p><i class="fas fa-map-marker-alt"></i> <?= htmlspecialchars($row['location']) ?></p>
+                        <div class="event-meta-item">
+                            <div class="event-meta-icon">
+                                <i class="fas fa-calendar"></i>
+                            </div>
+                            <span class="event-meta-text">
+                                <?= date("M d, Y", strtotime($row['date'])) ?>
+                            </span>
+                        </div>
+
+                        <div class="event-meta-item">
+                            <div class="event-meta-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <span class="event-meta-text">
+                                From <?= htmlspecialchars($row['time']) ?>
+                            </span>
+                        </div>
+
+                        <div class="event-meta-item">
+                            <div class="event-meta-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <span class="event-meta-text">
+                                <?= htmlspecialchars($row['location']) ?>
+                            </span>
+                        </div>
                     </div>
 
-                    <span class="badge badge-<?= strtolower($row['category']) ?>">
-                        <?= htmlspecialchars($row['category']) ?>
-                    </span>
-
                     <div class="event-footer">
-                        <button class="btn btn-primary" onclick="viewEventDetail(<?= $row['id'] ?>)">
-                            Detail Event
+                        <button class="btn-detail" onclick="viewEventDetail(<?= $row['id'] ?>)">
+                            <span>Detail Event</span>
+                            <i class="fas fa-arrow-right"></i>
                         </button>
                     </div>
                 </div>
@@ -503,6 +861,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
             endif;
             ?>
 
+            </div>
         </div>
     </section>
 
@@ -572,6 +931,16 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
     </footer>
 
     <script>
+        // Navbar scroll effect
+        window.addEventListener('scroll', function() {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
         // Data event dari PHP
         const eventsData = <?php echo json_encode($events_data); ?>;
 
@@ -586,7 +955,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
             if (event) {
                 displayEventDetail(event);
                 modal.classList.add('active');
-                document.body.style.overflow = 'hidden'; // Prevent body scroll
+                document.body.style.overflow = 'hidden';
             } else {
                 alert('Event tidak ditemukan');
             }
@@ -597,10 +966,8 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
             const modalBody = document.getElementById('modalBody');
             const imageSrc = event.image ? 'uploads/' + event.image : 'assets/default-event.jpg';
             
-            // Badge colors
             const badgeClass = 'badge-' + (event.category || 'other').toLowerCase();
             
-            // Safely get values with defaults
             const title = escapeHtml(event.title || 'Tanpa Judul');
             const category = escapeHtml(event.category || 'Lainnya');
             const date = event.date ? formatDate(event.date) : 'Tanggal belum ditentukan';
@@ -714,7 +1081,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
         function closeModal() {
             const modal = document.getElementById('eventModal');
             modal.classList.remove('active');
-            document.body.style.overflow = ''; // Restore body scroll
+            document.body.style.overflow = '';
         }
 
         // Close modal when clicking outside
@@ -741,7 +1108,7 @@ $createEventUrl = isset($_SESSION['logged_in']) && $_SESSION['logged_in']
                 const date = new Date(dateString);
                 
                 if (isNaN(date.getTime())) {
-                    return dateString; // Return original if invalid
+                    return dateString;
                 }
                 
                 return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;

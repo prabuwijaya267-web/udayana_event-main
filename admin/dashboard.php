@@ -124,110 +124,227 @@ $activities = $conn->query($sqlActivity);
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-    .admin-nav {
-        background: linear-gradient(135deg, #7c2d12, #991b1b) !important;
-    }
+    /* Admin Event Card - Layout Diperbaiki */
+.event-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
 
-    .admin-welcome {
-        background: linear-gradient(135deg, #fee2e2, #fecaca);
-        border-left: 4px solid #dc2626;
-    }
+.event-card-admin {
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
 
-    .notification-badge {
-        position: relative;
-        background: white;
-        padding: 1rem;
-        border-radius: 50%;
-        cursor: pointer;
-        transition: var(--transition);
-    }
+.event-card-admin:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
 
-    .notification-badge:hover {
-        transform: scale(1.1);
-        box-shadow: var(--shadow-lg);
-    }
+/* Event Image */
+.event-card-admin .event-image {
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    position: relative;
+}
 
-    .notification-badge .badge {
-        position: absolute;
-        top: -5px;
-        right: -5px;
-        background: var(--danger-color);
-        color: white;
-        border-radius: 50%;
-        width: 24px;
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.75rem;
-        font-weight: bold;
-        border: 2px solid white;
-    }
+.event-card-admin .event-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
 
-    .event-card-admin {
-        position: relative;
-    }
+.event-card-admin:hover .event-image img {
+    transform: scale(1.05);
+}
 
+/* Event Info */
+.event-card-admin .event-info {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+/* Event Title */
+.event-card-admin .event-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 1rem;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.8em;
+}
+
+/* Event Meta */
+.event-card-admin .event-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.event-card-admin .event-meta p {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+.event-card-admin .event-meta i {
+    color: #2563eb;
+    width: 16px;
+    font-size: 0.9rem;
+}
+
+/* Badge Category */
+.event-card-admin .badge {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    width: fit-content;
+}
+
+/* User Info Badge */
+.user-info-badge {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border: 1px solid #bfdbfe;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    color: #1e40af;
+}
+
+.user-info-badge i {
+    color: #2563eb;
+    font-size: 1rem;
+}
+
+.user-info-badge strong {
+    color: #1e3a8a;
+    font-weight: 600;
+}
+
+/* Event Actions */
+.event-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1rem;
+}
+
+.event-actions .btn {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.event-actions .btn-success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+}
+
+.event-actions .btn-success:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.event-actions .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+}
+
+.event-actions .btn-danger:hover {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.event-actions .btn i {
+    font-size: 0.9rem;
+}
+
+/* Empty State */
+.loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 2rem;
+    background: #f9fafb;
+    border-radius: 12px;
+}
+
+.loading i {
+    font-size: 3rem;
+    color: #10b981;
+    margin-bottom: 1rem;
+}
+
+.loading p {
+    color: #6b7280;
+    font-size: 1.1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .event-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .event-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .event-card-admin .event-image {
+        height: 200px;
+    }
+    
+    .event-card-admin .event-title {
+        font-size: 1rem;
+    }
+    
     .event-actions {
-        display: flex;
-        gap: 0.5rem;
-        margin-top: 1rem;
+        flex-direction: column;
     }
-
+    
     .event-actions .btn {
-        flex: 1;
-        padding: 0.6rem;
-        font-size: 0.9rem;
+        width: 100%;
     }
-
-    .modal.active {
-        display: flex !important;
-    }
-
-    .event-preview {
-        background: var(--light-color);
-        padding: 1rem;
-        border-radius: 8px;
-        margin: 1rem 0;
-    }
-
-    .event-preview h4 {
-        margin-bottom: 0.5rem;
-        color: var(--dark-color);
-    }
-
-    .event-preview p {
-        margin: 0.25rem 0;
-        color: var(--gray-color);
-        font-size: 0.9rem;
-    }
-
-    .activity-item {
-        animation: slideInLeft 0.5s ease;
-    }
-
-    @keyframes slideInLeft {
-        from {
-            opacity: 0;
-            transform: translateX(-20px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    .user-info-badge {
-        background: rgba(255, 255, 255, 0.2);
-        padding: 0.4rem 0.8rem;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        margin-top: 0.5rem;
-    }
+}
     </style>
 </head>
 

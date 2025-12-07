@@ -162,6 +162,307 @@ $listEvents = $conn->query($sqlList);
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+
+        /* Event Grid Layout - 3 Kolom */
+.events-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+/* Event Card Styling */
+.event-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.event-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Event Image */
+.event-card .event-image {
+    width: 100%;
+    height: 250px;
+    overflow: hidden;
+    position: relative;
+}
+
+.event-card .event-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.event-card:hover .event-image img {
+    transform: scale(1.05);
+}
+
+/* Event Info */
+.event-card .event-info {
+    padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-card .event-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 1rem;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.event-card .event-meta {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.event-card .event-meta i {
+    color: #2563eb;
+    width: 16px;
+}
+
+.event-card .event-meta span {
+    display: inline-block;
+}
+
+/* Event Actions */
+.event-actions {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: auto;
+}
+
+/* Status Badge */
+.status-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.status-badge.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fbbf24;
+}
+
+.status-badge.status-approved {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #10b981;
+}
+
+.status-badge.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #ef4444;
+}
+
+/* Action Buttons */
+.event-actions form {
+    flex: 1;
+    margin: 0;
+}
+
+.event-actions button {
+    width: 100%;
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-approve {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+}
+
+.btn-approve:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.btn-reject {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+}
+
+.btn-reject:hover {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+/* Reject Reason */
+.event-reject-reason {
+    background: #fee2e2;
+    border-left: 3px solid #ef4444;
+    padding: 0.75rem;
+    margin-top: 0.75rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #991b1b;
+    font-style: italic;
+}
+
+/* Empty State */
+.loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 2rem;
+    background: #f9fafb;
+    border-radius: 12px;
+}
+
+.loading i {
+    font-size: 3rem;
+    color: #9ca3af;
+    margin-bottom: 1rem;
+}
+
+.loading p {
+    color: #6b7280;
+    font-size: 1.1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .events-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .events-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .event-card .event-image {
+        height: 200px;
+    }
+    
+    .event-actions {
+        flex-direction: column;
+    }
+    
+    .event-actions form {
+        width: 100%;
+    }
+}
+
+/* Tabs Container Styling */
+.tabs-container {
+    display: flex;
+    gap: 1rem;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 0;
+}
+
+.tab-btn {
+    padding: 1rem 1.5rem;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: #6b7280;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    margin-bottom: -2px;
+}
+
+.tab-btn:hover {
+    color: #2563eb;
+    background: #eff6ff;
+}
+
+.tab-btn.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+    background: #eff6ff;
+}
+
+.badge-tab {
+    background: #e5e7eb;
+    color: #374151;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.tab-btn.active .badge-tab {
+    background: #2563eb;
+    color: white;
+}
+
+/* Search Container */
+.search-container {
+    margin: 2rem 0;
+}
+
+.search-bar {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 1rem 1rem 1rem 3rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.search-bar input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
     .admin-nav {
         background: linear-gradient(135deg, #7c2d12, #991b1b) !important;
     }
@@ -387,54 +688,96 @@ $listEvents = $conn->query($sqlList);
             </div>
 
 
-            <!-- Events Grid -->
-            <div class="dashboard-section">
+            
+<!-- Events Grid -->
+<div class="dashboard-section">
     <div id="manageEventsGrid" class="events-grid">
         <?php if ($listEvents && $listEvents->num_rows > 0): ?>
             <?php while ($ev = $listEvents->fetch_assoc()): ?>
                 <div class="event-card">
-                     <?php if (!empty($ev['image'])): ?>
-                        <div class="event-image">
-                <img src="../uploads/<?php echo htmlspecialchars($ev['image']); ?>"
-                     alt="Poster event" class="event-thumb">
-            </div>
-        <?php endif; ?>
+                    <!-- Event Image -->
+                    <?php 
+                        $eventImage = !empty($ev['image']) 
+                            ? "../uploads/" . htmlspecialchars($ev['image']) 
+                            : "../assets/default-event.jpg";
+                    ?>
+                    <div class="event-image">
+                        <img src="<?php echo $eventImage; ?>" 
+                             alt="<?php echo htmlspecialchars($ev['title']); ?>"
+                             onerror="this.src='../assets/default-event.jpg'">
+                    </div>
 
+                    <!-- Event Info -->
                     <div class="event-info">
                         <h4 class="event-title"><?php echo htmlspecialchars($ev['title']); ?></h4>
-                        <p class="event-meta">
-                            <span><?php echo htmlspecialchars($ev['organizer']); ?></span> ·
-                            <span><?php echo htmlspecialchars($ev['faculty']); ?> - <?php echo htmlspecialchars($ev['study_program']); ?></span> ·
-                            <span><?php echo htmlspecialchars($ev['date']); ?> <?php echo htmlspecialchars($ev['time']); ?></span> ·
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-calendar"></i>
+                            <span><?php echo date('d M Y', strtotime($ev['date'])); ?></span>
+                        </div>
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-clock"></i>
+                            <span><?php echo htmlspecialchars($ev['time']); ?></span>
+                        </div>
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-map-marker-alt"></i>
                             <span><?php echo htmlspecialchars($ev['location']); ?></span>
-                        </p>
-                        <p class="event-meta">
-                            Dibuat oleh: <?php echo htmlspecialchars($ev['username']); ?>
-                        </p>
+                        </div>
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-user"></i>
+                            <span><?php echo htmlspecialchars($ev['organizer']); ?></span>
+                        </div>
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-building"></i>
+                            <span><?php echo htmlspecialchars($ev['faculty']); ?></span>
+                        </div>
+                        
+                        <div class="event-meta">
+                            <i class="fas fa-user-circle"></i>
+                            <span>Dibuat: <?php echo htmlspecialchars($ev['username']); ?></span>
+                        </div>
+
+                        <!-- Rejected Reason -->
                         <?php if (!empty($ev['rejected_reason'])): ?>
-                            <p class="event-reject-reason">
-                                Alasan ditolak: <?php echo htmlspecialchars($ev['rejected_reason']); ?>
-                            </p>
+                            <div class="event-reject-reason">
+                                <strong>Alasan ditolak:</strong> <?php echo htmlspecialchars($ev['rejected_reason']); ?>
+                            </div>
                         <?php endif; ?>
                     </div>
 
+                    <!-- Event Actions -->
                     <div class="event-actions">
                         <span class="status-badge status-<?php echo htmlspecialchars($ev['status']); ?>">
-                            <?php echo ucfirst($ev['status']); ?>
+                            <?php 
+                                $statusText = [
+                                    'pending' => 'Menunggu',
+                                    'approved' => 'Disetujui',
+                                    'rejected' => 'Ditolak'
+                                ];
+                                echo $statusText[$ev['status']] ?? ucfirst($ev['status']);
+                            ?>
                         </span>
 
                         <?php if ($ev['status'] === 'pending'): ?>
                             <form action="manage-events.php?filter=<?php echo urlencode($filter); ?>" method="post">
                                 <input type="hidden" name="event_id" value="<?php echo (int)$ev['id']; ?>">
                                 <input type="hidden" name="action" value="approve">
-                                <button type="submit" class="btn-approve">Setujui</button>
+                                <button type="submit" class="btn-approve">
+                                    <i class="fas fa-check"></i> Setujui
+                                </button>
                             </form>
 
                             <form action="manage-events.php?filter=<?php echo urlencode($filter); ?>" method="post" onsubmit="return confirmReject(this);">
                                 <input type="hidden" name="event_id" value="<?php echo (int)$ev['id']; ?>">
                                 <input type="hidden" name="action" value="reject">
                                 <input type="hidden" name="reject_reason" value="">
-                                <button type="submit" class="btn-reject">Tolak</button>
+                                <button type="submit" class="btn-reject">
+                                    <i class="fas fa-times"></i> Tolak
+                                </button>
                             </form>
                         <?php endif; ?>
                     </div>

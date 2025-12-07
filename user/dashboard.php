@@ -76,6 +76,14 @@ $stmtMyEvents->bind_param("i", $user_id);
 $stmtMyEvents->execute();
 $myEvents = $stmtMyEvents->get_result();
 
+// Simpan data my events untuk JavaScript
+$myEventsData = [];
+$stmtMyEvents->execute();
+$tempResult = $stmtMyEvents->get_result();
+while ($row = $tempResult->fetch_assoc()) {
+    $myEventsData[] = $row;
+}
+
 // ======================================================
 // AMBIL EVENT MENDATANG (PUBLIC - APPROVED & NOT EXPIRED)
 // ======================================================
@@ -85,6 +93,15 @@ $sqlUpcoming = "SELECT * FROM events
                 AND CONCAT(date, ' ', time, ':00') > NOW()
                 ORDER BY date ASC 
                 LIMIT 6";
+$resultUpcoming = $conn->query($sqlUpcoming);
+
+// Simpan data upcoming events untuk JavaScript
+$upcomingEventsData = [];
+while ($row = $resultUpcoming->fetch_assoc()) {
+    $upcomingEventsData[] = $row;
+}
+
+// Reset untuk tampilan
 $resultUpcoming = $conn->query($sqlUpcoming);
 
 ?>
@@ -100,8 +117,6 @@ $resultUpcoming = $conn->query($sqlUpcoming);
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
-
-        
         /* Style khusus untuk event expired */
         .event-card.expired {
             opacity: 0.7;
@@ -213,6 +228,218 @@ $resultUpcoming = $conn->query($sqlUpcoming);
             color: #92400e;
             border: 1px solid #fbbf24;
         }
+
+        /* Modal Styles */
+        .event-modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .event-modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            border-radius: 16px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.4s ease;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .event-detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .event-detail-section h3 {
+            font-size: 1.3rem;
+            color: #1f2937;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: start;
+            gap: 1rem;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .detail-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-icon {
+            width: 40px;
+            height: 40px;
+            background: #2563eb;
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .detail-info {
+            flex: 1;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-size: 1rem;
+            color: #1f2937;
+            font-weight: 600;
+        }
+
+        .event-description-box {
+            background: #f9fafb;
+            padding: 1.5rem;
+            border-radius: 10px;
+            line-height: 1.8;
+            color: #1f2937;
+        }
+
+        .modal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: capitalize;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                margin: 10px;
+            }
+
+            .modal-body {
+                padding: 1.5rem;
+            }
+
+            .modal-image {
+                height: 250px;
+            }
+
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -319,7 +546,9 @@ $resultUpcoming = $conn->query($sqlUpcoming);
 
                 <div class="event-grid">
                     <?php if ($myEvents->num_rows > 0): ?>
-                    <?php while ($event = $myEvents->fetch_assoc()): ?>
+                    <?php 
+                    $myEvents->data_seek(0); // Reset pointer
+                    while ($event = $myEvents->fetch_assoc()): ?>
                     <?php 
                         $image = !empty($event['image']) ? "../uploads/" . $event['image'] : "../assets/default-event.jpg";
                         
@@ -397,9 +626,9 @@ $resultUpcoming = $conn->query($sqlUpcoming);
                             </span>
 
                             <div class="event-footer">
-                                <a href="event-detail.php?id=<?= $event['id'] ?>" class="btn btn-primary">
+                                <button class="btn btn-primary" onclick="viewEventDetail(<?= $event['id'] ?>)">
                                     Detail Event
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -447,9 +676,9 @@ $resultUpcoming = $conn->query($sqlUpcoming);
                             </span>
 
                             <div class="event-footer">
-                                <a href="event-detail.php?id=<?= $event['id'] ?>" class="btn btn-primary">
+                                <button class="btn btn-primary" onclick="viewUpcomingEventDetail(<?= $event['id'] ?>)">
                                     Detail Event
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -462,6 +691,19 @@ $resultUpcoming = $conn->query($sqlUpcoming);
                     </div>
                     <?php endif; ?>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detail Event -->
+    <div id="eventModal" class="event-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Detail Event</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be loaded here -->
             </div>
         </div>
     </div>
@@ -492,6 +734,220 @@ $resultUpcoming = $conn->query($sqlUpcoming);
             </div>
         </div>
     </footer>
+
+    <script>
+        // Data event dari PHP
+        const myEventsData = <?php echo json_encode($myEventsData); ?>;
+        const upcomingEventsData = <?php echo json_encode($upcomingEventsData); ?>;
+
+        // Function to view MY event detail
+        function viewEventDetail(eventId) {
+            const modal = document.getElementById('eventModal');
+            const modalBody = document.getElementById('modalBody');
+            
+            // Find event by ID in myEventsData
+            const event = myEventsData.find(e => e.id == eventId);
+            
+            if (event) {
+                displayEventDetail(event);
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            } else {
+                alert('Event tidak ditemukan');
+            }
+        }
+
+        // Function to view UPCOMING event detail
+        function viewUpcomingEventDetail(eventId) {
+            const modal = document.getElementById('eventModal');
+            const modalBody = document.getElementById('modalBody');
+            
+            // Find event by ID in upcomingEventsData
+            const event = upcomingEventsData.find(e => e.id == eventId);
+            
+            if (event) {
+                displayEventDetail(event);
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            } else {
+                alert('Event tidak ditemukan');
+            }
+        }
+
+        // Function to display event detail
+        function displayEventDetail(event) {
+            const modalBody = document.getElementById('modalBody');
+            const imageSrc = event.image ? '../uploads/' + event.image : '../assets/default-event.jpg';
+            
+            // Badge colors
+            const badgeClass = 'badge-' + (event.category || 'other').toLowerCase();
+            
+            // Safely get values with defaults
+            const title = escapeHtml(event.title || 'Tanpa Judul');
+            const category = escapeHtml(event.category || 'Lainnya');
+            const date = event.date ? formatDate(event.date) : 'Tanggal belum ditentukan';
+            const time = escapeHtml(event.time || '-');
+            const location = escapeHtml(event.location || '-');
+            const capacity = escapeHtml(event.capacity || '0');
+            const organizer = escapeHtml(event.organizer || '-');
+            const faculty = event.faculty && event.faculty.trim() !== '' ? escapeHtml(event.faculty) : null;
+            const studyProgram = event.study_program && event.study_program.trim() !== '' ? escapeHtml(event.study_program) : null;
+            const description = escapeHtml(event.description || 'Tidak ada deskripsi').replace(/\n/g, '<br>');
+            
+            modalBody.innerHTML = `
+                <img src="${imageSrc}" alt="${title}" class="modal-image" onerror="this.src='../assets/default-event.jpg'">
+                
+                <div class="event-detail-section">
+                    <h3><i class="fas fa-calendar-alt"></i> ${title}</h3>
+                    <span class="modal-badge ${badgeClass}">
+                        ${category}
+                    </span>
+                </div>
+
+                <div class="event-detail-section">
+                    <h3><i class="fas fa-info-circle"></i> Informasi Event</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Tanggal</div>
+                                <div class="detail-value">${date}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Waktu</div>
+                                <div class="detail-value">${time}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Lokasi</div>
+                                <div class="detail-value">${location}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Kapasitas</div>
+                                <div class="detail-value">${capacity} Orang</div>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Penyelenggara</div>
+                                <div class="detail-value">${organizer}</div>
+                            </div>
+                        </div>
+                        
+                        ${faculty ? `
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Fakultas</div>
+                                <div class="detail-value">${faculty}</div>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${studyProgram ? `
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <div class="detail-info">
+                                <div class="detail-label">Program Studi</div>
+                                <div class="detail-value">${studyProgram}</div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <div class="event-detail-section">
+                    <h3><i class="fas fa-align-left"></i> Deskripsi</h3>
+                    <div class="event-description-box">
+                        ${description}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Function to close modal
+        function closeModal() {
+            const modal = document.getElementById('eventModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('eventModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Format date function
+        function formatDate(dateString) {
+            if (!dateString) return 'Tanggal belum ditentukan';
+            
+            try {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                const date = new Date(dateString);
+                
+                if (isNaN(date.getTime())) {
+                    return dateString;
+                }
+                
+                return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            if (!text) return '';
+            if (typeof text !== 'string') {
+                text = String(text);
+            }
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
 
 </body>
 

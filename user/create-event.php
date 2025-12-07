@@ -498,9 +498,9 @@ $faculties = [
                     </button>
 
                     <div class="dropdown-menu">
-                        <a href="dashboard.php">
+                        <!-- <a href="dashboard.php">
                             <i class="fas fa-gauge"></i> Dashboard
-                        </a>
+                        </a> -->
                         <a href="my-events.php">
                             <i class="fas fa-list"></i> Event Saya
                         </a>
@@ -705,7 +705,7 @@ $faculties = [
 
                     <!-- Action Buttons -->
                     <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                        <a href="dashboard.php" class="btn btn-outline" style="flex: 1;">
+                        <a href="my-events.php" class="btn btn-outline" style="flex: 1;">
                             <i class="fas fa-arrow-left"></i> Batal
                         </a>
                         <button type="submit" class="btn btn-primary" style="flex: 2;">
@@ -727,11 +727,13 @@ $faculties = [
                     <p>Portal informasi event terlengkap untuk civitas akademika Universitas Udayana</p>
                 </div>
                 <div class="footer-section">
-                    <h4>Quick Links</h4>
-                    <a href="../index.php#events">Events</a>
-                    <a href="../index.php#about">Tentang</a>
-                    <a href="dashboard.php">Dashboard</a>
-                </div>
+    <h4>Quick Links</h4>
+    <a href="../index.php#events">Events</a>
+    <a href="../index.php#about">Tentang</a>
+    <?php if (isset($_SESSION['logged_in']) && $_SESSION['logged_in']): ?>
+    <a href="my-events.php">Event Saya</a>
+    <?php endif; ?>
+</div>
                 <div class="footer-section">
                     <h4>Kontak</h4>
                     <p><i class="fas fa-envelope"></i> info@unud.ac.id</p>
